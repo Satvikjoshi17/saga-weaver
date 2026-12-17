@@ -1,0 +1,314 @@
+{
+  "project_meta": {
+    "title": "SAGA WEAVER",
+    "version": "2.0-championship",
+    "tagline": "Rewrite the story. Break the physics. Survive the saga.",
+    "genre": "2D Systemic Action-Puzzle Adventure",
+    "target_platform": "Web Browser (Desktop 60fps+ & Mobile Touch Responsive)",
+    "constraints": {
+      "zero_external_assets": true,
+      "procedural_pixel_sprites_canvas": true,
+      "procedural_audio_web_audio_api": true,
+      "offline_first_with_ai_fallback": true,
+      "strict_typescript": true
+    }
+  },
+  "tech_stack": {
+    "bundler": "Vite",
+    "framework": "React 18",
+    "language": "TypeScript",
+    "styling": "Tailwind CSS",
+    "rendering": "HTML5 Canvas 2D (800x480 logical space, DPR-aware crisp pixel scaling)",
+    "audio": "Native Web Audio API synthesizer (oscillators, filtered noise, pitch envelopes)"
+  },
+  "physics_engine": {
+    "loop_architecture": {
+      "type": "Fixed-timestep accumulator",
+      "fixed_dt": 0.0166667,
+      "max_frame_dt": 0.05,
+      "interpolation": true
+    },
+    "kinematics": {
+      "hero_acceleration": 1450,
+      "hero_max_speed": 225,
+      "tiny_speed_multiplier": 1.35,
+      "giant_speed_multiplier": 0.72,
+      "ground_friction": 0.82,
+      "ice_friction": 0.97,
+      "air_drag": 0.985,
+      "knockback_impulse": 460,
+      "bounce_impulse_xy": 420,
+      "bounce_impulse_z": 360,
+      "gravity_z": 1150,
+      "pinball_restitution": 0.92
+    },
+    "collision_system": {
+      "method": "Axis-separated AABB vs AABB + Circle vs AABB resolution with corner-sliding tolerance (6px nudge)",
+      "z_axis_clearance": "When entity.z > 14, entity clears ground hazards (LAVA, TRAP, PIT) and low obstacles",
+      "solid_blocking_rules": "Entities with SHADOW tag disable solid collision. TINY entities pass through NARROW_GRATE obstacles. GIANT Hero smashes CRACKED_WALL and pushes BOULDER entities with momentum transfer."
+    },
+    "elemental_chain_reactions": {
+      "proximity_radius_px": 95,
+      "rules": [
+        {
+          "trigger": "FIRE or LAVA within 95px of ICE",
+          "effect": "Spawns a persistent STEAM cloud (radius 85px, 6s duration). HOSTILE enemies inside STEAM lose line-of-sight and wander aimlessly."
+        },
+        {
+          "trigger": "BOUNCY + HOSTILE on same entity",
+          "effect": "Converts enemy movement into high-speed pinball ricochet (restitution 0.92) off walls and obstacles, knocking back other entities on impact."
+        },
+        {
+          "trigger": "GIANT Hero collides with TINY enemy",
+          "effect": "Launches TINY enemy across the room harmlessly with a comedic squeak SFX and particle burst."
+        },
+        {
+          "trigger": "FIRE near SLEEPING entity (within 75px)",
+          "effect": "Wakes entity briefly with startled exclamation particle and pushes it away from heat."
+        }
+      ]
+    },
+    "debug_overlay": {
+      "toggle_key": "KeyP",
+      "renders": [
+        "AABB hitboxes (green=walkable, red=hazard, cyan=trigger, purple=phased)",
+        "Live velocity vectors (yellow arrows)",
+        "Elemental proximity circles (dashed 95px rings)",
+        "Live FPS, dt accumulator, active particle count, and entity tag state"
+      ]
+    }
+  },
+  "visual_and_juice": {
+    "aesthetic": "Illuminated medieval storybook meets crisp 16-bit dark-fantasy pixel art",
+    "palette": {
+      "outer_bg": "#0e0b16",
+      "parchment_bg": "#f5e6c4",
+      "parchment_border": "#8b5a2b",
+      "ink_text": "#1f140a",
+      "dungeon_floor": "#251f33",
+      "dungeon_grid": "#2f2840",
+      "dungeon_wall": "#473b61",
+      "accent_gold": "#f59e0b"
+    },
+    "dynamic_lighting": "Subtle radial vignette plus soft warm canvas glow around FIRE, LAVA, OPEN gates, and LANTERN entities; cool cyan glow around ICE.",
+    "juice_effects": [
+      "45ms hit-stop freeze frame on Boss scramble, wall smash, or player damage",
+      "Spring-damped directional screen shake on swaps and impacts",
+      "Ink-splatter particle bursts linking both swapped entities with a flying ink arc across the canvas",
+      "Squash-and-stretch sprite scaling on BOUNCY hops and Hero footsteps",
+      "Floating pixel status badges above entities (Zzz, Heart, Chain, Flame, Snowflake, Ghost)",
+      "Combo banner when a player triggers an Elemental Chain Reaction (+250 STYLE)"
+    ]
+  },
+  "controls_and_mechanics": {
+    "movement": "WASD / Arrow Keys + responsive on-screen touch D-pad for mobile",
+    "hotkeys": {
+      "R": "Instant room reset (0ms latency)",
+      "P": "Toggle Physics Debug Overlay",
+      "M": "Toggle Web Audio SFX mute",
+      "Escape": "Return to Title / Pause"
+    },
+    "word_swapping": {
+      "inputs": [
+        "HTML5 Drag-and-Drop between any two Word Tiles",
+        "Click Tile A then Click Tile B to swap (works seamlessly on trackpads & phones)"
+      ],
+      "ink_resource": {
+        "max_ink": 3,
+        "cost_per_swap": 1,
+        "regen_seconds": 2.2
+      },
+      "chronicle_logging": "Log every swap: { levelId, timestampMs, fromWord, fromEntity, toWord, toEntity, triggeredChainReaction }"
+    },
+    "scoring_system": {
+      "base_level_clear": 500,
+      "minimal_swaps_bonus": "150 per unused par swap",
+      "chain_reaction_bonus": 250,
+      "speed_bonus": "Up to 300 per level",
+      "ranks": ["S (Grand Archivist)", "A (Master Scribe)", "B (Ink Weaver)", "C (Apprentice)"]
+    }
+  },
+  "word_tags": {
+    "NORMAL": { "color": "#94a3b8", "hero_effect": "Standard speed & size.", "world_effect": "Default neutral behavior." },
+    "HOSTILE": { "color": "#ef4444", "hero_effect": "Hero emits intimidating aura pushing TINY foes away.", "world_effect": "Pursues hero with steering force (105px/s); deals 1 heart damage + knockback." },
+    "FRIENDLY": { "color": "#22c55e", "hero_effect": "Enemies hesitate 30% slower before attacking.", "world_effect": "Harmless; displays heart icon; gently follows hero as an ally." },
+    "SLEEPING": { "color": "#a855f7", "hero_effect": "Hero slows 65% with Zzz particles.", "world_effect": "Stationary, harmless, ignores collisions as threat." },
+    "LOCKED": { "color": "#64748b", "hero_effect": "Hero rooted in place (warning shake!).", "world_effect": "On GATE/PORTAL: impassable. On ENEMY/BOSS: chained motionless & harmless." },
+    "OPEN": { "color": "#eab308", "hero_effect": "Hero glows gold (+15% speed).", "world_effect": "On GATE/PORTAL: glowing exit completing the level. On ENEMY: drops guard (0 damage)." },
+    "LAVA": { "color": "#f97316", "hero_effect": "Leaves brief scorch trail; immune to ICE slide.", "world_effect": "Bubbling hazard; deals 1 damage + knockback unless cleared via z-jump." },
+    "ICE": { "color": "#06b6d4", "hero_effect": "Hero slides with 0.97 low-friction physics.", "world_effect": "On PIT/CHASM: freezes into low-friction walkable ice bridge. On ENEMY: frozen solid." },
+    "FIRE": { "color": "#f59e0b", "hero_effect": "Hero melts nearby ICE into STEAM automatically.", "world_effect": "Burning aura; deals 1 damage; triggers STEAM chain reaction near ICE." },
+    "GIANT": { "color": "#3b82f6", "hero_effect": "1.65x scale; smashes CRACKED_WALL & pushes BOULDERs; stomps TINY enemies.", "world_effect": "1.75x scale, heavy footsteps, 0.65x speed. On GATE: forces gate open." },
+    "TINY": { "color": "#ec4899", "hero_effect": "0.55x scale, +35% speed; squeezes through NARROW_GRATE gaps.", "world_effect": "0.5x scale; enemies deal 0 damage; boulders become tiny pebbles." },
+    "BOUNCY": { "color": "#84cc16", "hero_effect": "Pressing Space or hitting walls springs Hero high along z-axis.", "world_effect": "Contact launches Hero along z-axis & forward velocity across hazards. With HOSTILE: pinball ricochet." },
+    "SHADOW": { "color": "#6366f1", "hero_effect": "45% opacity; Hero phases straight through solid walls, boulders, and locked gates.", "world_effect": "45% opacity; disables solid blocking so Hero walks right through it." }
+  },
+  "levels": [
+    {
+      "id": 1,
+      "name": "Chapter I: The Watchman",
+      "par_swaps": 2,
+      "hint": "Swap words in the scroll above (drag or click two tiles) to pacify the Guard and unlock the Gate.",
+      "sentence_template": "A {slot_cat} Cat naps while a {slot_guard} Guard blocks the {slot_gate} Gate.",
+      "margin_words": ["OPEN"],
+      "hero_start": { "x": 85, "y": 240 },
+      "entities": [
+        { "id": "cat", "type": "CAT", "x": 180, "y": 115, "slots": { "slot_cat": "SLEEPING" } },
+        { "id": "guard", "type": "GUARD", "x": 450, "y": 240, "slots": { "slot_guard": "HOSTILE" } },
+        { "id": "gate", "type": "GATE", "x": 725, "y": 240, "slots": { "slot_gate": "LOCKED" } }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Chapter II: Ice & Inertia",
+      "par_swaps": 1,
+      "hint": "Freeze the boiling chasm—and watch your momentum on the slippery ice!",
+      "sentence_template": "A {slot_pit} Chasm boils before the {slot_gate} Gate while an {slot_statue} Statue glistens nearby.",
+      "margin_words": [],
+      "hero_start": { "x": 85, "y": 240 },
+      "entities": [
+        { "id": "pit", "type": "PIT", "x": 400, "y": 240, "width": 200, "height": 420, "slots": { "slot_pit": "LAVA" } },
+        { "id": "statue", "type": "STATUE", "x": 170, "y": 110, "slots": { "slot_statue": "ICE" } },
+        { "id": "gate", "type": "GATE", "x": 725, "y": 240, "slots": { "slot_gate": "OPEN" } }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Chapter III: Rewrite Yourself",
+      "par_swaps": 2,
+      "hint": "You are part of the story too! Change your own Hero tag to smash walls, shrink through grates, or phase through stone.",
+      "sentence_template": "A {slot_hero} Hero faces a {slot_wall} Cracked-Wall and a {slot_gate} Gate beside a {slot_mouse} Mouse and {slot_lantern} Lantern.",
+      "margin_words": ["GIANT"],
+      "hero_start": { "x": 85, "y": 240 },
+      "hero_slot": "slot_hero",
+      "hero_initial_tag": "NORMAL",
+      "entities": [
+        { "id": "wall", "type": "CRACKED_WALL", "x": 360, "y": 240, "width": 52, "height": 420, "slots": { "slot_wall": "LOCKED" } },
+        { "id": "mouse", "type": "MOUSE", "x": 180, "y": 365, "slots": { "slot_mouse": "TINY" } },
+        { "id": "lantern", "type": "LANTERN", "x": 180, "y": 110, "slots": { "slot_lantern": "SHADOW" } },
+        { "id": "gate", "type": "GATE", "x": 725, "y": 240, "slots": { "slot_gate": "OPEN" } }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Chapter IV: Momentum & Paradox",
+      "par_swaps": 2,
+      "hint": "Use BOUNCY physics to vault over the chasm—or turn the Dragon into a chaotic pinball!",
+      "sentence_template": "A {slot_d1} {slot_d2} Dragon patrols behind a {slot_chasm} Chasm near a {slot_shroom} Mushroom and {slot_gate} Gate.",
+      "margin_words": ["OPEN"],
+      "hero_start": { "x": 75, "y": 240 },
+      "entities": [
+        { "id": "chasm", "type": "PIT", "x": 290, "y": 240, "width": 130, "height": 420, "slots": { "slot_chasm": "LAVA" } },
+        { "id": "shroom", "type": "MUSHROOM", "x": 175, "y": 240, "slots": { "slot_shroom": "BOUNCY" } },
+        { "id": "dragon", "type": "DRAGON", "x": 540, "y": 240, "slots": { "slot_d1": "GIANT", "slot_d2": "HOSTILE" } },
+        { "id": "gate", "type": "GATE", "x": 725, "y": 240, "slots": { "slot_gate": "LOCKED" } }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Chapter V: Elemental Alchemy",
+      "par_swaps": 2,
+      "hint": "Combine FIRE near ICE to trigger a blinding STEAM cloud that confuses the Sentinel!",
+      "sentence_template": "A {slot_hero} Hero sneaks past a {slot_sentinel} Sentinel near a {slot_brazier} Brazier, an {slot_crystal} Crystal, and a {slot_gate} Gate.",
+      "margin_words": ["OPEN"],
+      "hero_start": { "x": 85, "y": 240 },
+      "hero_slot": "slot_hero",
+      "hero_initial_tag": "NORMAL",
+      "entities": [
+        { "id": "brazier", "type": "TRAP", "x": 400, "y": 195, "slots": { "slot_brazier": "NORMAL" } },
+        { "id": "crystal", "type": "STATUE", "x": 400, "y": 270, "slots": { "slot_crystal": "ICE" } },
+        { "id": "sentinel", "type": "GUARD", "x": 470, "y": 240, "slots": { "slot_sentinel": "HOSTILE" } },
+        { "id": "gate", "type": "GATE", "x": 725, "y": 240, "slots": { "slot_gate": "FIRE" } }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Finale: The Ink-Eater",
+      "par_swaps": 3,
+      "hint": "Every 8 seconds the Ink-Eater scrambles two words! Rewrite yourself or the Boss to reach the Portal.",
+      "boss_scramble_interval_seconds": 8,
+      "sentence_template": "A {slot_hero} Hero confronts the {slot_b1} {slot_b2} Ink-Eater guarding the {slot_portal} Portal beside an {slot_pillar} Pillar and {slot_trap} Trap.",
+      "margin_words": ["TINY", "OPEN", "SHADOW"],
+      "hero_start": { "x": 80, "y": 240 },
+      "hero_slot": "slot_hero",
+      "hero_initial_tag": "NORMAL",
+      "entities": [
+        { "id": "boss", "type": "BOSS", "x": 500, "y": 240, "slots": { "slot_b1": "GIANT", "slot_b2": "HOSTILE" } },
+        { "id": "pillar", "type": "STATUE", "x": 270, "y": 115, "slots": { "slot_pillar": "ICE" } },
+        { "id": "trap", "type": "TRAP", "x": 310, "y": 360, "slots": { "slot_trap": "FIRE" } },
+        { "id": "portal", "type": "GATE", "x": 725, "y": 240, "slots": { "slot_portal": "LOCKED" } }
+      ]
+    }
+  ],
+  "judge_sandbox_mode": {
+    "enabled": true,
+    "entry_point": "Dedicated 'Judge Sandbox' button on Title Screen",
+    "features": [
+      "Infinite Ink (no cooldown)",
+      "All 12 Word Tags available in an expandable Inkwell tray",
+      "Sentence includes {slot_hero}, {slot_dragon}, {slot_pit}, {slot_boulder}, and {slot_gate}",
+      "One-click 'Trigger Steam Reaction' and 'Toggle Physics Debug (P)' showcase buttons"
+    ]
+  },
+  "victory_saga_card": {
+    "contents": ["Final Rank (S/A/B/C)", "Total Score", "Clear Time", "Total Word Swaps", "Chain Reactions Triggered", "4-line personalized medieval ballad"],
+    "ai_bard_behavior": "If VITE_GEMINI_API_KEY exists, call Gemini Flash (3s timeout) with the player's actual swap log. On missing key, error, or timeout, seamlessly run the built-in procedural ballad engine referencing exact swapped entities.",
+    "export": "Render crisp high-DPI medieval scroll PNG via offscreen Canvas and trigger instant download."
+  },
+  "github_workflow": {
+    "branch_strategy": "Commit incrementally to main (or feature branches merged cleanly) using Conventional Commits so commit history transparently demonstrates authentic solo engineering progress.",
+    "milestones": [
+      {
+        "step": "M0",
+        "title": "Project Scaffold & Tooling",
+        "files": ["package.json", "tsconfig.json", "tailwind.config.js", "index.html", ".gitignore"],
+        "commit_message": "chore: initialize Vite React TypeScript Tailwind scaffold for SAGA WEAVER"
+      },
+      {
+        "step": "M1",
+        "title": "Domain Types, 12 Word Rules & 6 Campaign Levels",
+        "files": ["src/types/game.ts", "src/data/tagRules.ts", "src/data/levels.ts"],
+        "commit_message": "feat(core): define strict game types, 12 word-tag rules, and 6 campaign chapters"
+      },
+      {
+        "step": "M2",
+        "title": "Fixed-Timestep 2D Physics & Elemental Chain Reactions",
+        "files": ["src/engine/physics.ts", "src/engine/chainReactions.ts"],
+        "commit_message": "feat(physics): implement fixed-timestep kinematics, ice friction, z-bounce, and elemental chain reactions"
+      },
+      {
+        "step": "M3",
+        "title": "Procedural Pixel Renderer, Dynamic Lighting & Debug Overlay",
+        "files": ["src/engine/spriteRenderer.ts", "src/engine/particles.ts", "src/engine/GameCanvas.tsx"],
+        "commit_message": "feat(render): add procedural 16-bit sprites, ink-arc particles, dynamic lighting, and physics debug overlay"
+      },
+      {
+        "step": "M4",
+        "title": "Interactive Narrative Scroll, Ink System & HUD",
+        "files": ["src/components/NarrativeScroll.tsx", "src/components/HudBar.tsx", "src/components/MobileControls.tsx"],
+        "commit_message": "feat(ui): build drag-and-drop and click-to-swap parchment scroll with ink regen and touch controls"
+      },
+      {
+        "step": "M5",
+        "title": "Web Audio Synthesizer, Judge Sandbox & AI Bard Saga Card",
+        "files": ["src/engine/soundEngine.ts", "src/utils/bardGenerator.ts", "src/components/TitleScreen.tsx", "src/components/SagaCard.tsx", "src/App.tsx"],
+        "commit_message": "feat(polish): integrate Web Audio SFX, Judge Sandbox mode, and downloadable AI Bard Saga Card"
+      },
+      {
+        "step": "M6",
+        "title": "Playtest Fixes, Documentation & Production Release",
+        "files": ["README.md", "docs/architecture.md"],
+        "commit_message": "docs: add architecture diagram, controls, gameplay showcase, and live deployment link",
+        "git_tag": "v1.0.0"
+      }
+    ],
+    "readme_requirements": [
+      "Live Playable URL badge & prominent link at the top",
+      "1-sentence hook + 10-second gameplay GIF or screenshots",
+      "Mermaid architecture diagram showing Narrative UI -> Tag State -> Fixed-Timestep Physics -> Canvas",
+      "Complete 12 Word-Tag & Elemental Chain Reaction reference table",
+      "Controls (Desktop + Mobile + Secret Physics Debug key P)",
+      "Local setup instructions and transparent AI-assisted development breakdown"
+    ]
+  }
+}
